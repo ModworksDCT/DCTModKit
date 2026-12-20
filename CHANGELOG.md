@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- Fixed: when a loaded save was not recognised ("save in play: none yet"), the first save wrote the mods' new data
+  over what was stored for that save. Now the stored data is kept and joined with the new, and the old file is kept as
+  `<slot>.before-<date>.json`
+
 ## v0.8.7 – 2026-12-20
 
 - New: `DCT.move(actor, at)` and `DCT.remove(actor)`: move or demolish a built object through the game, with its reason

@@ -135,10 +135,37 @@ function saves.write_all(why)
   return n
 end
 
+-- Puts what is stored into the live table where the live one has nothing: what the mod set since the load wins.
+local function fill(live_t, stored)
+  for k, v in pairs(stored) do
+    if live_t[k] == nil then live_t[k] = v
+    elseif type(live_t[k]) == "table" and type(v) == "table" then fill(live_t[k], v) end
+  end
+end
+
+-- The loaded save was not recognised, and now the game saved it under a slot that has data already: that data belongs
+-- to this game. It goes into the mods' tables before anything is written, and the old file is kept as it was.
+local function keep_stored(slot)
+  for id, t in pairs(saves.data) do
+    local path = file_of(id, slot)
+    local src = util.read_file(path)
+    local stored = src and decode(src)
+    if stored and next(stored) ~= nil then
+      local copy = util.join(dir_of(id), slot .. ".before-" .. os.date("%Y%m%d-%H%M%S") .. ".json")
+      util.write_file(copy, src)
+      fill(t, stored)
+      util.warn("[%s] the loaded save was not recognised: the data stored for %s is kept and joined with the new (old file: %s)",
+        id, slot, copy)
+    end
+  end
+end
+
 local function set_slot(slot, name, why)
   if saves.slot == slot then saves.name = name or saves.name; return end
   util.log("save in play: %s -> %s (%s)", tostring(saves.slot), slot, why)
+  local unknown = saves.slot == nil
   saves.slot, saves.name = slot, name
+  if unknown and why == "game saved" then keep_stored(slot) end
 end
 
 -- One save object: a save of the running game, or one to remember for game_ready.
