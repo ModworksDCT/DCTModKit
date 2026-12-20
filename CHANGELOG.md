@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## v0.8.7 – 2026-12-20
 
 - New: `DCT.move(actor, at)` and `DCT.remove(actor)`: move or demolish a built object through the game, with its reason
   when it refuses. A full rack is only sold when the mod says so
