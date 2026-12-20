@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+- Fixed: the game crashed when `DCT.staff_area` grew while blocks of the mod were already gone, e.g. after a change of
+  the world. Doors check their parts the same way now
+- Fixed: going from the main menu into a save did not count as a new world, so blocks, doors, staff areas and cable looks
+  of the world before were kept. `map_loaded` also comes again when the same map loads a second time
+
 ## v0.8.4 – 2026-12-17
 
 - New: `"class"` for buildables: the class of the placed object, when it is not the base's (e.g. a second water main

@@ -56,11 +56,12 @@ local function step()
     local dt = math.min(0.1, now - (d.at or now))
     d.at = now
     local ok, e = pcall(function()
-      if look then
+      -- Also between two looks while it moves: a call on an actor that is gone can crash the game.
+      if look or d.open ~= d.want then
         for k = #d.parts, 1, -1 do if not ue.valid(d.parts[k].a) then table.remove(d.parts, k) end end
         if #d.parts == 0 then d.gone = true; return end
-        d.want = wanted(d)
       end
+      if look then d.want = wanted(d) end
       if d.open == d.want then return end
       local run = dt / d.seconds
       d.open = d.want > d.open and math.min(1, d.open + run) or math.max(0, d.open - run)

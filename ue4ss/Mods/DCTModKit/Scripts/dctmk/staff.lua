@@ -86,11 +86,12 @@ end
 local function refresh_blocks()
   for _, list in pairs(blocks.by_mod) do
     for _, b in ipairs(list) do
-      pcall(function()
+      -- A property read on an actor that is gone crashes the game, and pcall does not catch that.
+      if ue.valid(b.a) then pcall(function()
         local c = b.a.StaticMeshComponent
         local was = c:GetCollisionEnabled()
         if was ~= 0 then c:SetCollisionEnabled(0); c:SetCollisionEnabled(was) end
-      end)
+      end) end
     end
   end
 end

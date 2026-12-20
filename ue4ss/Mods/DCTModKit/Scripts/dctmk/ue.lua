@@ -181,6 +181,12 @@ local function world_of(obj)
   return nil
 end
 
+-- Address of the world an object is in, or nil.
+function ue.world_address(obj)
+  local w = world_of(obj)
+  return w and w:GetAddress() or nil
+end
+
 -- The world the player is in. After a load, objects of the world before stay in memory for up to
 -- a minute and can be found first. The engine keeps the world of the game window up to date.
 function ue.world()

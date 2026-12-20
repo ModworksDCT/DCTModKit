@@ -375,6 +375,7 @@ end
 -- The engine's LoadMap hook does not fire for every level change in this game,
 -- so "map_loaded" is also emitted from game_ready when the world is new.
 local last_world_name = nil
+local map_world = nil   -- address of the world the LoadMap hook reported last, until its DCTGameState is there
 
 local function emit_map_loaded(world)
   local name = world and ue.full_name(world) or "?"
@@ -384,6 +385,17 @@ local function emit_map_loaded(world)
   return true
 end
 
+-- Objects of the old world: never touch them again.
+local function reset_world()
+  play.reset_level()
+  cables.reset_looks()
+  buildables.reset_world()
+  require("dctmk.blocks").reset_world()
+  require("dctmk.doors").reset_world()
+  require("dctmk.staff").reset_world()
+  last_world_name = nil   -- the same map again is a new world too
+end
+
 function kit.wire_game()
   -- Extra outputs of new buildables must be back right after BeginPlay when a save loads.
   util.try("extra outputs", buildables.watch_outputs)
@@ -391,13 +403,8 @@ function kit.wire_game()
   ue.on_map_loaded(function(world)
     deliveries.reset()
     ui.reset()
-    play.reset_level()
-    -- objects of the old world: never touch them again
-    cables.reset_looks()
-    buildables.reset_world()
-    require("dctmk.blocks").reset_world()
-    require("dctmk.doors").reset_world()
-    require("dctmk.staff").reset_world()
+    reset_world()
+    map_world = ue.is_valid(world) and world:GetAddress() or nil
     ue.in_game_thread(function()
       kit.reapply("map loaded")
       emit_map_loaded(world)
@@ -407,6 +414,13 @@ function kit.wire_game()
   ue.notify_on_new("DCTGameState", function(gs)
     deliveries.reset()
     ui.reset()
+    -- From the main menu into a save the LoadMap hook stays silent (seen in game), so the new world shows here first.
+    -- A co-op guest's hook comes before this: what mods built for that same world since then stays.
+    local here = ue.world_address(gs)
+    if not here or here ~= map_world then
+      reset_world()
+    end
+    map_world = nil
     -- Give the game a moment to finish loading the save.
     ue.delay(1000, function()
       if not ue.is_valid(gs) then return end
