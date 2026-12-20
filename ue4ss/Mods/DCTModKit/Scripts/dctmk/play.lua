@@ -231,6 +231,19 @@ function play.spend_money(amount, cat)
   return gs:TrySpendMoney(amount, c) == true
 end
 
+-- The game keeps everything that was built in BaquBuildManager.Placed. fn(record) for each; a value ends the search.
+local function each_record(fn)
+  for _, manager in ipairs(ue.find_all_current("BaquBuildManager")) do
+    local n = 0
+    pcall(function() n = #manager.Placed end)
+    for i = 1, n do
+      local ok, r = pcall(function() return fn(manager.Placed[i]) end)
+      if ok and r ~= nil then return r end
+    end
+  end
+  return nil
+end
+
 -- What the player paid for a built thing: the game gives (a share of) it back when the thing is demolished.
 -- DCT.add_paid(actor, amount) adds to it, e.g. for an upgrade bought later. Host only. Returns the new sum or nil.
 -- Idea from GlasfaserSchrank by shinobiofgloom (MIT).
@@ -245,38 +258,18 @@ end
 function play.add_paid(actor, amount)
   amount = math.tointeger(amount) or error("DCT.add_paid: whole number expected", 2)
   if not ue.valid(actor) or not ue.has_authority() then return nil end
-  for _, manager in ipairs(ue.find_all_current("BaquBuildManager")) do
-    local n = 0
-    pcall(function() n = #manager.Placed end)
-    for i = 1, n do
-      local ok, sum = pcall(function()
-        local entry = manager.Placed[i]
-        if not same(entry.Actor, actor) then return nil end
-        local now = entry.PaidCost
-        local want = math.max(0, now + amount)
-        entry.PaidCost = want
-        return entry.PaidCost
-      end)
-      if ok and sum then return sum end
-    end
-  end
-  return nil
+  return each_record(function(entry)
+    if not same(entry.Actor, actor) then return nil end
+    entry.PaidCost = math.max(0, entry.PaidCost + amount)
+    return entry.PaidCost
+  end)
 end
 
 function play.paid(actor)
   if not ue.valid(actor) then return nil end
-  for _, manager in ipairs(ue.find_all_current("BaquBuildManager")) do
-    local n = 0
-    pcall(function() n = #manager.Placed end)
-    for i = 1, n do
-      local ok, sum = pcall(function()
-        local entry = manager.Placed[i]
-        if same(entry.Actor, actor) then return entry.PaidCost end
-      end)
-      if ok and sum then return sum end
-    end
-  end
-  return nil
+  return each_record(function(entry)
+    if same(entry.Actor, actor) then return entry.PaidCost end
+  end)
 end
 
 -- Placing objects -------------------------------------------------------------------------
@@ -317,16 +310,35 @@ end
 -- Placed entries of a definition: address of the actor -> true
 local function placed_of(def)
   local out = {}
-  for _, manager in ipairs(ue.find_all_current("BaquBuildManager")) do
-    local n = 0
-    pcall(function() n = #manager.Placed end)
-    for i = 1, n do
-      pcall(function()
-        local e = manager.Placed[i]
-        if same(e.Definition, def) and ue.is_valid(e.Actor) then out[e.Actor:GetAddress()] = e.Actor end
-      end)
-    end
+  each_record(function(e)
+    if same(e.Definition, def) and ue.is_valid(e.Actor) then out[e.Actor:GetAddress()] = e.Actor end
+  end)
+  return out
+end
+
+-- DCT.built() -> everything the player built, DCT.built(what) -> only that (what as in DCT.place).
+-- { { actor, name = "DA_Build_Ups", id = id of a new buildable or nil, definition, paid, at = { x, y, z, yaw } }, ... }
+-- `at` fits DCT.place. Idea from BuildModePlus by rzrMC and Upgrade All by bartek1978 (both MIT).
+function play.built(what)
+  local want = nil
+  if what ~= nil then
+    want = definition(what)
+    if not want then return {}, "no build definition '" .. tostring(what) .. "' (not loaded yet?)" end
   end
+  local ids = {}
+  for _, e in ipairs(require("dctmk.buildables").entries or {}) do
+    if e.state == "active" and ue.is_valid(e.def) then ids[e.def:GetAddress()] = e.id end
+  end
+  local out = {}
+  each_record(function(r)
+    local actor, def = r.Actor, r.Definition
+    if not ue.valid(actor) or (want and not same(def, want)) then return nil end
+    local item = { actor = actor, paid = r.PaidCost }
+    if ue.is_valid(def) then item.definition, item.name, item.id = def, ue.short_name(def), ids[def:GetAddress()] end
+    local l, rot = actor:K2_GetActorLocation(), actor:K2_GetActorRotation()
+    item.at = { x = l.X, y = l.Y, z = l.Z, yaw = rot.Yaw }
+    out[#out + 1] = item
+  end)
   return out
 end
 

@@ -121,7 +121,8 @@ into the `tweaks` list and change the number. **Ctrl+F8** writes all of them to 
   wildcard, e.g. `asset:/Game/DCT/Data/DA_Build_ServerRack*` for every rack tier), `all:<Class>` (every placed
   object of a class, including ones built later)
 - **Operations**, applied in this order: `set`, `mul`, `add`, `clamp` (`[min, max]`)
-- **Paths:** `A.B.C` for nested structs, `List[2].Value` for arrays (1-based)
+- **Paths:** `A.B.C` for nested structs, `List[2].Value` for arrays (1-based), `List[*].Value` for every entry
+  (needs `"min_modkit": "0.8.6"`)
 - Original values are remembered. Ctrl+F7 and every map load first restore them and then apply the tweaks again,
   so `mul`/`add` never stack up.
 - `//` comments and trailing commas are allowed.
@@ -245,7 +246,7 @@ DCT.tweak({ target = "settings:DCTLoanSettings", mul = { LateInterestPerMinute =
 | `DCT.on_spawn(class, fn)` | Called for every new object of the class |
 | `DCT.hook(function_path, pre, post)` | Hook a reflected game function |
 | `DCT.unhook(function_path)` | Switches this mod's handlers on that function off. A later `DCT.hook` works again |
-| `DCT.every(ms, fn)`, `DCT.after(ms, fn)` | Timers on the game thread, repeated or once. Return `true` from `fn` to stop `every`. They start when all mods are loaded |
+| `DCT.every(ms, fn)`, `DCT.after(ms, fn)` | Timers on the game thread, repeated or once. Return `true` from `fn` to stop `every`; an error is logged and the timer goes on. They start when all mods are loaded |
 | `DCT.key(key, {modifiers}, fn)` | Key binds. `fn` runs on the game thread, and only when exactly these modifiers are held. Use it instead of UE4SS' `RegisterKeyBind`, which runs on a second thread and can crash the game together with a hook |
 | `DCT.find(class)`, `DCT.find_all(class)` | Find objects in the current world. Destroyed objects are left out, objects without a world, such as assets, are included |
 | `DCT.settings(class)`, `DCT.object(path)` | Settings default object / an asset |
@@ -254,6 +255,8 @@ DCT.tweak({ target = "settings:DCTLoanSettings", mul = { LateInterestPerMinute =
 | `DCT.game_state()`, `DCT.player()`, `DCT.world()` | Game state, the player at this PC, and the current world. `nil` if there is none, e.g. in the main menu. Ask again after a load instead of keeping them |
 | `DCT.deliveries()` | Supply orders on their way (see Deliveries below) |
 | `DCT.buildable(id)`, `DCT.placed(id)` | Build definition and placed objects of a new buildable, see [New buildables](#new-buildables-buildablesjson) |
+| `DCT.built(what)` | Everything the player built, or only `what` (as in `DCT.place`): a list of `{ actor, name, id, definition, paid, at }`. `name` is the game's definition (`"DA_Build_Ups"`), `id` the id of a new buildable, `at = { x, y, z, yaw }` fits `DCT.place`. It goes through the whole list each time: not for every frame. Needs `"min_modkit": "0.8.6"` |
+| `DCT.rack(actor)` | What a server rack does, `nil` if it is none: `status` (`off`, `missing_parts`, `psu_overloaded`, `no_power`, `running`, `throttled`, `no_network`, `network_outage`), `running`, `on`, `name`, `tier`, `mode`, `group`, `project`, `tokens_per_second`, `cost_per_second`. Why it is slow: `cause` (e.g. `power_overloaded`, `no_cooling`, `air_filter`), `device` (the machine to blame), `output` (0 to 1), `lost_tokens_per_second`, `job` (the repair it waits for). `power`, `cooling` and `network` have `source` and `factor`, the first two also `demand_kw` and `supply_kw`. Anything the game does not say is `nil`. Only reads. All racks: `DCT.find_all("DCTServerRack")`. Needs `"min_modkit": "0.8.6"` |
 | `DCT.mesh.load`, `apply`, `look_of` | Own 3D models from OBJ files, see [Own 3D models](docs/models.md) |
 | `DCT.cables.max_length(obj, m)`, `max_length_of(obj)` | Longer cable into one object, see [Longer cables](#longer-cables-experimental) |
 | `DCT.ports.add(obj, n, opts)`, `DCT.ports.count(obj)` | Extra cable outputs, see [Extra cable outputs](#extra-cable-outputs) |

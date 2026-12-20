@@ -17,6 +17,7 @@ local PANEL = { Window = 0, Card = 1, Inset = 2, Highlight = 3, Gold = 4, Lab = 
 local BUTTON = { Primary = 0, Secondary = 1, Tab = 2, Lab = 3, Success = 4, Danger = 5, Ghost = 6, Segment = 7 }
 
 local count = 0                                          -- for widget names, over all mods
+local SESSION = string.format("%x", os.time()) .. "_"
 local open_menu, owner_of_input                          -- only one menu of all mods at a time
 local lost = false                                       -- a load destroyed an open menu
 local worlds = 0                                         -- counts the loads
@@ -174,20 +175,17 @@ function ui.create(owner)
 
   -- Widgets ----------------------------------------------------------------------------
 
-  -- With a name that already exists in the same outer, the engine returns that object instead of a new one,
-  -- e.g. when another mod picked the same names. So the name is checked first.
-  local function free_name(class, outer)
-    local path = ue.full_name(outer):match("^%S+%s+(.+)$")
-    for _ = 1, 100 do
-      count = count + 1
-      local name = owner.id .. "_" .. class .. count
-      if not path or not ue.find_object(path .. "." .. name) then return name end
-    end
-    error("no free name for a " .. class, 0)
+  -- With a name that already exists in the same outer, the engine returns that object instead of a new one.
+  -- So no name comes twice: one count over all mods, and the session, because widgets can outlive a restart of
+  -- the Lua mods. Asking the engine for every name made big menus slow. (Idea: fast_widgets by bartek1978, MIT.)
+  -- "_<number>" at the end: the engine keeps the text before it only once.
+  local function free_name(class)
+    count = count + 1
+    return owner.id .. "_" .. SESSION .. class .. "_" .. count
   end
 
   local function new(class, outer)
-    local o = StaticConstructObject(StaticFindObject("/Script/UMG." .. class), outer, FName(free_name(class, outer)))
+    local o = StaticConstructObject(StaticFindObject("/Script/UMG." .. class), outer, FName(free_name(class)))
     if not valid(o) then error("could not create " .. class, 0) end
     return o
   end

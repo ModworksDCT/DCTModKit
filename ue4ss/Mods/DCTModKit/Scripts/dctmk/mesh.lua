@@ -301,6 +301,15 @@ function Look:hide_originals()
     local ok, c = pcall(function() return self.actor[name] end)
     if ok and ue.is_valid(c) then keep[ue.full_name(c)] = true end
   end
+  -- Plugs of cables stay: the game shows and hides them itself as cables come and go.
+  for _, route in ipairs(comps(self.actor, "/Script/AITycoon.DCTCableRouteComponent")) do
+    pcall(function()
+      for i = 1, #route.Plugs do
+        local plug = route.Plugs[i]
+        if ue.is_valid(plug) then keep[ue.full_name(plug)] = true end
+      end
+    end)
+  end
   for _, c in ipairs(self.hidden) do if ue.is_valid(c) then seen[ue.full_name(c)] = true end end
   local n = 0
   for _, class in ipairs(HIDE) do

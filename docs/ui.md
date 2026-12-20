@@ -261,7 +261,7 @@ pc.bShowMouseCursor = false
 
 - **Loading a save destroys your widgets.** Forget all references in `DCT.on("map_loaded", ...)` and build again later. Never
   touch the old ones. `DCT.ui.menu` does this itself.
-- An error in `DCT.every` stops that timer for good. Use `pcall` inside if it has to go on.
+- Up to ModKit 0.8.5 an error in `DCT.every` stopped that timer for good. Since 0.8.6 it is logged and the timer goes on.
 - Only call `SetText` and colour functions when the value changed, not on every tick.
 - Wrap what is only looks in `pcall`, so that the menu still works, just plainer, after a game update.
 - `DCT.key` also fires while the player types in a text field of the game. Pick a key that nobody types, and let players change it

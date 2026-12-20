@@ -126,6 +126,7 @@ end
 
 -- Property paths --------------------------------------------------------------
 -- "Foo", "Foo.Bar", "Items[2].Price"  (array indices are 1-based, like Lua)
+-- "Items[*].Price" stands for every entry: only for tweaks, see ue.expand_path.
 
 function ue.parse_path(path)
   local tokens = {}
@@ -133,8 +134,10 @@ function ue.parse_path(path)
     local name, rest = seg:match("^([%w_]+)(.*)$")
     if not name then error("bad property path: " .. path, 0) end
     tokens[#tokens + 1] = { key = name }
-    for idx in rest:gmatch("%[(%d+)%]") do
-      tokens[#tokens + 1] = { key = tonumber(idx) }
+    for idx in rest:gmatch("%[([%d*]+)%]") do
+      local key = idx == "*" and "*" or tonumber(idx)
+      if not key then error("bad property path: " .. path, 0) end
+      tokens[#tokens + 1] = { key = key }
     end
   end
   if #tokens == 0 then error("empty property path", 0) end
@@ -151,6 +154,7 @@ local function unwrap(v)
 end
 
 local function index(container, key)
+  if key == "*" then error("[*] works in tweaks only", 0) end
   local v = container[key]
   if v == nil then error("property '" .. tostring(key) .. "' not found", 0) end
   return unwrap(v)
@@ -162,6 +166,20 @@ function ue.get_path(obj, path)
     cur = index(cur, tok.key)
   end
   return cur
+end
+
+-- The paths that "Items[*].Price" stands for right now: Items[1].Price, Items[2].Price, ... A path without [*] stays.
+function ue.expand_path(obj, path)
+  if not path:find("[*]", 1, true) then return { path } end
+  local before, after = path:match("^(.-)%[%*%](.*)$")
+  local list = ue.get_path(obj, before)
+  local ok, n = pcall(function() return #list end)
+  if not ok then error("'" .. before .. "' is not a list", 0) end
+  local out = {}
+  for i = 1, n do
+    for _, p in ipairs(ue.expand_path(obj, before .. "[" .. i .. "]" .. after)) do out[#out + 1] = p end
+  end
+  return out
 end
 
 function ue.set_path(obj, path, value)
@@ -265,10 +283,17 @@ function ue.local_player()
   return list[1]
 end
 
--- True in single player and for the host of a co-op session.
+-- True in single player and for the host of a co-op session, and while no world is loaded.
 function ue.has_authority()
   local world = ue.world()
   if not world then return true end
+  -- While a guest joins, IsServer can still say yes. The game state comes from the host, so it knows better.
+  -- (Seen by EvilGnome93 in Office Cat.)
+  local state = ue.find_current("DCTGameState")
+  if state then
+    local ok, own = pcall(function() return state:HasAuthority() end)
+    if ok and own == false then return false end
+  end
   local ksl = ue.find_object(KSL)
   if not ksl then return true end
   local ok, server = pcall(function() return ksl:IsServer(world) end)

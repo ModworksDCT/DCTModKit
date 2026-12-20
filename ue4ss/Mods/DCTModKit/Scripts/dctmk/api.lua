@@ -18,6 +18,7 @@ local keys = require("dctmk.keys")
 local toast = require("dctmk.toast")
 local patches = require("dctmk.patches")
 local play = require("dctmk.play")
+local racks = require("dctmk.racks")
 local blocks = require("dctmk.blocks")
 local doors = require("dctmk.doors")
 local staff = require("dctmk.staff")
@@ -82,10 +83,20 @@ function api.create(mod, kit)
   -- Timers --------------------------------------------------------------------
   -- fn returns true to stop. Runs on the game thread.
   function DCT.every(ms, fn)
+    -- An error does not stop the timer: it is often over a moment later, e.g. while a save loads. The log gets a new
+    -- error at most once a second, the same one once a minute.
+    local last, at, quiet = nil, 0, 0
     ue.loop(ms, function()
       local ok, r = pcall(fn)
-      if not ok then util.err("[%s] timer: %s", id, tostring(r)); return true end
-      return r == true
+      if ok then return r == true end
+      local e, now = tostring(r), os.time()
+      if last == nil or now - at >= (e == last and 60 or 1) then
+        util.err("[%s] timer: %s%s", id, e, quiet > 0 and string.format(" (%d more errors since the last line)", quiet) or "")
+        last, at, quiet = e, now, 0
+      else
+        quiet = quiet + 1
+      end
+      return false
     end)
   end
 
@@ -155,6 +166,8 @@ function api.create(mod, kit)
   function DCT.on_can_place(fn) play.on_can_place(id, fn) end
   DCT.deliveries = deliveries.list  -- supply orders on their way, nil without a game
   DCT.buildable = buildables.definition -- build definition of a new buildable from buildables/*.json
+  DCT.built = play.built                 -- everything the player built: DCT.built(), DCT.built("DA_Build_Ups")
+  DCT.rack = racks.read                  -- what a server rack does and why it is slow, as plain values
   DCT.placed = buildables.placed         -- placed objects of a new buildable in the current world
 
   -- Extra cable outputs. The game does not save them: a mod gives them back in DCT.on_begin_play,

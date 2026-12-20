@@ -10,6 +10,7 @@
 --     "add":   { "Prop": 100 },
 --     "clamp": { "Prop": [min, max] }
 --   }
+-- "List[*].Prop" is every entry of a list, counted anew each time the tweaks are applied.
 -- Operations run in the order set, mul, add, clamp. The original value of each
 -- property is remembered the first time it is touched, so everything can be
 -- reverted (hot reload) and stacking mods compound predictably.
@@ -82,8 +83,18 @@ local function apply_ops(entry, obj)
   for _, op in ipairs(OPS) do
     local values = entry.ops[op]
     if values then
-      for _, path in ipairs(sorted_paths(values)) do
-        local val = values[path]
+      local paths = {}   -- { path in the object, path as written }
+      for _, written in ipairs(sorted_paths(values)) do
+        local ok, list = pcall(ue.expand_path, obj, written)
+        if ok then
+          for _, p in ipairs(list) do paths[#paths + 1] = { p, written } end
+        else
+          failed = failed + 1
+          util.err("[%s] %s %s.%s: %s", entry.mod, op, entry.target, written, tostring(list))
+        end
+      end
+      for _, p in ipairs(paths) do
+        local path, val = p[1], values[p[2]]
         local ok, e = pcall(function()
           remember(obj, path)
           if op == "set" then

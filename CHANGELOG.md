@@ -1,5 +1,17 @@
 # Changelog
 
+## Unreleased
+
+- New: `DCT.built()`: everything the player built, with definition, price paid and place
+- New: `DCT.rack(actor)`: what a server rack does and why it is slow, in words
+- New: `List[*].Value` in tweaks: every entry of a list, without counting it first
+- Changed: an error in `DCT.every` no longer stops the timer. It is logged, the same error once a minute
+- Fixed: menus with many texts and boxes were slow to build, because every widget name was looked up first
+- Fixed: `DCT.has_authority()` could be `true` for a guest who was just joining
+- Fixed: plugs of cables that were connected when an own model was put on a machine stayed hidden
+- Ideas from BuildModePlus by rzrMC, Upgrade All by bartek1978, Limit Remover by p0st21 and Office Cat by EvilGnome93
+  (all MIT)
+
 ## v0.8.5 – 2026-12-20
 
 - Fixed: the game crashed when `DCT.staff_area` grew while blocks of the mod were already gone, e.g. after a change of
