@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## v0.8.6 – 2026-12-20
 
 - New: `DCT.built()`: everything the player built, with definition, price paid and place
 - New: `DCT.rack(actor)`: what a server rack does and why it is slow, in words
