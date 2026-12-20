@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## v0.8.5 – 2026-12-20
 
 - Fixed: the game crashed when `DCT.staff_area` grew while blocks of the mod were already gone, e.g. after a change of
   the world. Doors check their parts the same way now
