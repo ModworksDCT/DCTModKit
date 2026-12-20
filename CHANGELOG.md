@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- Fixed: a save that was not recognised when it loaded lost the data per save of every mod at its first save: the
+  empty data of that game was written over the stored file. Now the two are merged, the stored file is kept as
+  `<slot>.before-<time>.json`, and `save_loaded` comes again so mods take up the merged data
+
 ## v0.8.7 – 2026-12-20
 
 - New: `DCT.move(actor, at)` and `DCT.remove(actor)`: move or demolish a built object through the game, with its reason

@@ -141,6 +141,60 @@ local function set_slot(slot, name, why)
   saves.slot, saves.name = slot, name
 end
 
+-- Found late: a game without a slot was saved to a slot that has data already. A new game's slot is always new (it holds
+-- the time the company was founded), so this was that save, loaded but not recognised, e.g. because objects of a mod
+-- that is off were dropped while it loaded. Its data started empty and only holds what was added since: written as it
+-- is, it would wipe the save's data (Floor Tiles lost 10 of 16 cable choices like this, 20-12-2026). So the two are
+-- merged: lists get the new entries added, tables are merged key by key, and a single value of this game wins.
+local function same(a, b)
+  if type(a) ~= "table" or type(b) ~= "table" then return a == b end
+  for k, v in pairs(a) do if not same(v, b[k]) then return false end end
+  for k in pairs(b) do if a[k] == nil then return false end end
+  return true
+end
+
+local function is_list(t)
+  local n = 0
+  for _ in pairs(t) do n = n + 1 end
+  return n > 0 and n == #t
+end
+
+local function merge(old, new)
+  if type(old) ~= "table" or type(new) ~= "table" then return new end
+  local out = {}
+  if is_list(old) and (is_list(new) or next(new) == nil) then
+    for _, v in ipairs(old) do out[#out + 1] = v end
+    for _, v in ipairs(new) do
+      local known = false
+      for _, w in ipairs(old) do if same(v, w) then known = true; break end end
+      if not known then out[#out + 1] = v end
+    end
+  else
+    for k, v in pairs(old) do out[k] = v end
+    for k, v in pairs(new) do out[k] = merge(old[k], v) end
+  end
+  return setmetatable(out, getmetatable(new) or getmetatable(old))
+end
+
+-- Merges the stored data of every mod into the table it uses now (the same table: a mod may keep it). The file as it
+-- was stays as <slot>.before-<time>.json. True when a mod had data stored for the slot.
+local function found_late(slot)
+  local any = false
+  for id, t in pairs(saves.data) do
+    local path = file_of(id, slot)
+    if util.exists(path) or util.exists(path .. ".bak") then
+      local src = util.read_file(path)
+      if src then util.write_file(util.join(dir_of(id), slot .. ".before-" .. os.date("%Y%m%d-%H%M%S") .. ".json"), src) end
+      local merged = merge(read(id, slot), t)
+      for k in pairs(t) do t[k] = nil end
+      for k, v in pairs(merged) do t[k] = v end
+      util.log("[%s] save %s had data already: merged with this game's instead of written over", id, slot)
+      any = true
+    end
+  end
+  return any
+end
+
 -- One save object: a save of the running game, or one to remember for game_ready.
 -- listing: the menu read several saves at once (a list of saves, not a save just written).
 function saves.note(slot, name, level, money, listing)
@@ -151,7 +205,10 @@ function saves.note(slot, name, level, money, listing)
   if not listing and now and ue.has_authority() and saves.world == now.gs and level == now.level
     and close(money, now.money, 0.002, 1000) then
     -- A new game's first save, or the player saved under a new name: the data so far goes to that slot.
-    set_slot(slot, name, "game saved")
+    -- A save that was not recognised when it loaded: its data is merged first, see found_late.
+    local late = saves.slot == nil and found_late(slot)
+    set_slot(slot, name, late and "game saved, found late" or "game saved")
+    if late then events.emit("save_loaded", slot, name) end  -- mods take up the merged data, as after a load
     events.emit("game_saved", slot)
     saves.write_all("game saved")
   end

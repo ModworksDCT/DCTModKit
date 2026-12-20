@@ -433,6 +433,11 @@ end)
 - Only the host writes. Guests get `nil` for the slot and an empty table (0.8.3).
 - The save in play is found by level and money. When two saves fit equally well, there is no slot for that game and
   the log says so. A menu that lists saves is never taken for "the game saved" (0.8.3).
+- A save that was not recognised when it loaded (seen after the game dropped objects of a mod that was off while
+  loading) gets its slot at the first save. Its data so far started empty, so when that slot has data already, the two are
+  merged instead of written over: lists get the new entries, tables are merged key by key, and a single value of the
+  game wins. The file as it was stays as `<slot>.before-<time>.json`, and `save_loaded(slot, name)` comes a second
+  time, so the mod takes up the merged data.
 
 **Marks** are for yes/no states such as "bought" or "unlocked", and they also work in co-op:
 
