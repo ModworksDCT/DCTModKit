@@ -255,6 +255,13 @@ local function same(a, b)
   return ok and x ~= nil and x == y
 end
 
+play.same, play.each_record, play.placed_by_game = same, each_record, placed_by_game
+
+-- The game's record of a built thing (Actor, Definition, PaidCost, ...), or nil.
+function play.record_of(actor)
+  return each_record(function(r) if same(r.Actor, actor) then return r end end)
+end
+
 function play.add_paid(actor, amount)
   amount = math.tointeger(amount) or error("DCT.add_paid: whole number expected", 2)
   if not ue.valid(actor) or not ue.has_authority() then return nil end
@@ -369,6 +376,8 @@ local function snapped(def, at, yaw)
   return { Rotation = { X = q.X, Y = q.Y, Z = q.Z, W = q.W }, Translation = { X = tr.X, Y = tr.Y, Z = tr.Z },
     Scale3D = { X = 1, Y = 1, Z = 1 } }
 end
+
+play.snapped = snapped
 
 local function near_spot(actor, at)
   local ok, l = pcall(function() return actor:K2_GetActorLocation() end)

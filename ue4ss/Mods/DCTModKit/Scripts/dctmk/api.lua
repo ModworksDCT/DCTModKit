@@ -19,6 +19,8 @@ local toast = require("dctmk.toast")
 local patches = require("dctmk.patches")
 local play = require("dctmk.play")
 local racks = require("dctmk.racks")
+local moves = require("dctmk.moves")
+local prompts = require("dctmk.prompts")
 local blocks = require("dctmk.blocks")
 local doors = require("dctmk.doors")
 local staff = require("dctmk.staff")
@@ -158,6 +160,10 @@ function api.create(mod, kit)
   -- Call it once when main.lua loads (that starts the watch), then use it after "save_loaded". nil without a game.
   function DCT.save_data() return require("dctmk.saves").data_of(id, mod.dir) end
   DCT.place = play.place  -- DCT.place("MyBuildable", { x = 0, y = 0, yaw = 90 }, { done = fn(actor, why) }): host only
+  DCT.move = moves.move      -- DCT.move(actor, { x = 0, y = 0, yaw = 90 }, { done = fn(ok, why) }): host only
+  DCT.remove = moves.remove  -- DCT.remove(actor, { contents = true, done = fn(ok, why) }): demolishes it, host only
+  -- The game's "press E" prompt on a mod's actor: DCT.prompt(actor, { action = "Open", name = "Vault", fn = fn(actor, by) })
+  function DCT.prompt(...) return prompts.add(id, ...) end
   -- A mark in the save itself: kept in the save file and sent to co-op players by the game. Can't be taken back.
   function DCT.mark(name) return play.mark(id, name) end         -- host only; true when set
   function DCT.has_mark(name) return play.has_mark(id, name) end

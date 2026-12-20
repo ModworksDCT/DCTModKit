@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+- New: `DCT.move(actor, at)` and `DCT.remove(actor)`: move or demolish a built object through the game, with its reason
+  when it refuses. A full rack is only sold when the mod says so
+- New: `DCT.prompt(actor, opts)`: the game's own E prompt on an actor of a mod, pressed or held
+- Ideas from BuildModePlus by rzrMC, Fiber Cabinet by shinobiofgloom and Office Cat by EvilGnome93 (all MIT)
+
 ## v0.8.6 – 2026-12-20
 
 - New: `DCT.built()`: everything the player built, with definition, price paid and place

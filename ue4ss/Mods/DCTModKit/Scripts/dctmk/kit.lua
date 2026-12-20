@@ -393,6 +393,7 @@ local function reset_world()
   require("dctmk.blocks").reset_world()
   require("dctmk.doors").reset_world()
   require("dctmk.staff").reset_world()
+  require("dctmk.prompts").reset_world()
   last_world_name = nil   -- the same map again is a new world too
 end
 
