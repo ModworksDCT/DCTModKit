@@ -320,11 +320,9 @@ end
 -- { { actor, name = "DA_Build_Ups", id = id of a new buildable or nil, definition, paid, at = { x, y, z, yaw } }, ... }
 -- `at` fits DCT.place. Idea from BuildModePlus by rzrMC and Upgrade All by bartek1978 (both MIT).
 function play.built(what)
-  local want = nil
-  if what ~= nil then
-    want = definition(what)
-    if not want then return {}, "no build definition '" .. tostring(what) .. "' (not loaded yet?)" end
-  end
+  -- By its name too: definitions of other mods are not in the game's folder.
+  local want = what ~= nil and definition(what) or nil
+  local by_name = what ~= nil and not want and tostring(what) or nil
   local ids = {}
   for _, e in ipairs(require("dctmk.buildables").entries or {}) do
     if e.state == "active" and ue.is_valid(e.def) then ids[e.def:GetAddress()] = e.id end
@@ -332,7 +330,8 @@ function play.built(what)
   local out = {}
   each_record(function(r)
     local actor, def = r.Actor, r.Definition
-    if not ue.valid(actor) or (want and not same(def, want)) then return nil end
+    if (want and not same(def, want)) or (by_name and not (ue.is_valid(def) and ue.short_name(def) == by_name)) then return nil end
+    if not ue.valid(actor) then return nil end
     local item = { actor = actor, paid = r.PaidCost }
     if ue.is_valid(def) then item.definition, item.name, item.id = def, ue.short_name(def), ids[def:GetAddress()] end
     local l, rot = actor:K2_GetActorLocation(), actor:K2_GetActorRotation()

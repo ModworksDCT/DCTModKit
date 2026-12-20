@@ -301,14 +301,13 @@ function Look:hide_originals()
     local ok, c = pcall(function() return self.actor[name] end)
     if ok and ue.is_valid(c) then keep[ue.full_name(c)] = true end
   end
-  -- Plugs of cables stay: the game shows and hides them itself as cables come and go.
-  for _, route in ipairs(comps(self.actor, "/Script/AITycoon.DCTCableRouteComponent")) do
-    pcall(function()
-      for i = 1, #route.Plugs do
-        local plug = route.Plugs[i]
-        if ue.is_valid(plug) then keep[ue.full_name(plug)] = true end
-      end
-    end)
+  -- The cable into the actor stays, with its plugs and clips: the game shows and hides them itself.
+  local routes = {}
+  for _, route in ipairs(comps(self.actor, "/Script/AITycoon.DCTCableRouteComponent")) do routes[ue.full_name(route)] = true end
+  local function of_cable(c)
+    if next(routes) == nil then return false end
+    local ok, parent = pcall(function() return c:GetAttachParent() end)
+    return ok and ue.is_valid(parent) and routes[ue.full_name(parent)] == true
   end
   for _, c in ipairs(self.hidden) do if ue.is_valid(c) then seen[ue.full_name(c)] = true end end
   local n = 0
@@ -318,7 +317,7 @@ function Look:hide_originals()
       -- Cable ports stay: the cable tool only finds visible ports. Repair parts stay too: the player can
       -- only open a service hatch that is visible (the game shows and hides them itself).
       if not keep[name] and not keep_name[ue.short_name(c)] and not name:match("^DCTCablePortComponent ")
-        and not name:match("^DCTServicePartComponent ") then
+        and not name:match("^DCTServicePartComponent ") and not of_cable(c) then
         local ok, vis = pcall(function() return c:IsVisible() end)
         if ok and vis then
           c:SetVisibility(false, false)
