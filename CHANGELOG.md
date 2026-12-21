@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- New license: all rights reserved instead of MIT, see `LICENSE`. Your mods stay yours: use the ModKit and its examples for
+  them and publish them under any license. Versions up to 0.8.8 stay under the MIT License
+
 ## v0.8.8 – 2026-12-20
 
 - Fixed: when a loaded save was not recognised ("save in play: none yet"), the first save wrote the mods' new data

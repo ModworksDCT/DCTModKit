@@ -1,21 +1,31 @@
-MIT License
+DCT ModKit
+Copyright (c) 2026 MajinBarx. All rights reserved.
 
-Copyright (c) 2026 MajinBarx
+You may, free of charge:
+- download, install and use the ModKit to play and to make mods
+- make mods that use the ModKit, and publish them under any license you like. Your mods are yours
+- copy and change the example mods (DCTMods/Example*) and the code examples in the README and docs for your own mods
+- fork this repository on GitHub and change your fork to prepare a pull request
+- make and publish videos, streams, screenshots and reviews, also if you earn money with them
 
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
+You need written permission from MajinBarx before you:
+- upload or share it again outside GitHub forks, changed or unchanged
+- include the ModKit itself in a mod or a mod pack; link to the official page instead
+- use parts of it in another project, except as allowed above
+- sell it or put it behind a payment
 
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
+Parts that come from others stay under their own licenses: see native/THIRD_PARTY_NOTICES.md, and the comments in the
+code that name the authors of MIT-licensed mods.
 
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.
+What others contribute stays theirs. By opening a pull request you allow MajinBarx to use, change and publish your
+contribution as part of this project.
+
+This notice applies from 21 December 2026 on. Versions up to 0.8.8 were published under the MIT License, which still
+applies to them.
+
+It comes as it is, without any warranty. As far as the law allows, MajinBarx is not liable for damage caused by
+using it. Rights that the law or GitHub's terms give you, such as viewing and forking a public repository on GitHub,
+are not affected.
+
+This is a free, unofficial community project, not affiliated with or endorsed by the developers of the games it is
+about.

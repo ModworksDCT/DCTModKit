@@ -630,4 +630,7 @@ says `on`, and it only works on your own PC. Setup and tools: [docs/mcp.md](docs
 
 ## License
 
-MIT, see [LICENSE](LICENSE).
+All rights reserved, see [LICENSE](LICENSE). **Your mods stay yours:** you may use the ModKit and its examples for your own
+mods and publish them under any license. Uploading the ModKit itself again needs permission. Versions up to 0.8.8 were
+published under the MIT License, which still applies to them. Parts by others keep their licenses, see
+[third-party notices](native/THIRD_PARTY_NOTICES.md).
