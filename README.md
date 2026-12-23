@@ -247,7 +247,8 @@ A mod can show the game's own texts in a language the game does not have. It nee
 | `file` | Required. The translation as a `.po` file, UTF-8, made with Poedit or a similar tool |
 | `font` | Optional `.ttf` or `.otf` for letters the game's font does not have, such as Thai. Without it they are not shown at all. Only ship a font whose license allows it |
 
-- **The .po file** is made from the game's English `Game.po`. Keep `msgctxt` and `msgid` as they are and fill in `msgstr`. Keep
+- **The .po file** is made from the game's English texts: [translations/Game.po](https://github.com/ModworksDCT/DCTModKit/blob/main/translations/Game.po).
+  They belong to the game's developer: use them only for translations of the game. Keep `msgctxt` and `msgid` as they are and fill in `msgstr`. Keep
   placeholders such as `{0}` too. Texts that are missing, empty or marked as fuzzy stay English.
 - **After a game update**, texts whose English changed show in English again until the translation is updated.
 - **The language is on while the mod is on.** The game's settings are not changed. A player who picks another language in the game's
