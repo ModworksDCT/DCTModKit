@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## v0.9.0 – 2026-12-23
 
 - New: translations of the game. A mod with `"language"` in its `mod.json` shows the game's own texts in another language, from a
   `.po` file and with its own font if needed. See "Translations of the game" in the README
