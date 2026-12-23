@@ -612,8 +612,6 @@ says `on`, and it only works on your own PC. Setup and tools: [docs/mcp.md](docs
 ## Limitations
 
 - New buildables can have their own 3D model ([docs/models.md](docs/models.md)), but no textures, and the collision of their base.
-  For models with textures and buildables that work for everyone, make a cooked mod with the game's Unreal ModKit:
-  [docs/cooked-mods.md](docs/cooked-mods.md).
   New hardware parts look like their base. The game's paks are encrypted and signed, and this
   project deliberately does not work around that protection.
 - Lua code and DLLs are loaded at game start. Hot reload covers `tweaks/*.json` and `patches/*.json`; for parts and buildables, restart the game. For code, restart the game or use
