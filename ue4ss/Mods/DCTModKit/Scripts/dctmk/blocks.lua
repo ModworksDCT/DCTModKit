@@ -6,7 +6,7 @@ local ue = require("dctmk.ue")
 
 local blocks = {
   by_mod = {},      -- mod id -> list of { a = actor, group = name or nil }
-  materials = {},   -- "r,g,b,glow" -> material instance (of the current world)
+  materials = {},   -- "r,g,b,glow" -> material instance, only while shapes are being built (see paint)
 }
 
 local SHAPES = { Cube = true, Sphere = true, Cylinder = true, Cone = true, Plane = true }
@@ -38,7 +38,20 @@ local function check_color(c, what)
   return c
 end
 
--- One material per colour, shared by every shape of that colour: hundreds of shapes stay cheap.
+-- One material per colour, shared by the shapes built within a moment: hundreds of shapes stay cheap.
+-- Lua must not hold the materials longer: the game crashed on "Return to lobby" while it did (issue 2, by TheFlipside).
+-- The shapes keep them alive by themselves.
+local dropping = false
+local function drop_soon()
+  if dropping then return end
+  dropping = true
+  ue.delay(250, function()
+    dropping = false
+    blocks.materials = {}
+    collectgarbage()
+  end)
+end
+
 local function paint(comp, color, glow)
   local key = string.format("%g,%g,%g,%s", color[1], color[2], color[3], glow and "glow" or "")
   local m = blocks.materials[key]
@@ -50,6 +63,7 @@ local function paint(comp, color, glow)
   if not ue.is_valid(m) then error("no material for the colour", 0) end
   m:SetVectorParameterValue(FName("Color"), { R = color[1], G = color[2], B = color[3], A = 1 })
   blocks.materials[key] = m
+  drop_soon()
 end
 
 -- The shape at x, y, z (its middle), sx, sy, sz cm big. opts: color, solid, glow, hidden, shadow, rot, group.
