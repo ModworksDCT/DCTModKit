@@ -90,6 +90,7 @@ Only `mod.json` itself is required. All fields are optional, but set at least `i
 | `load_after` | Mods that load before this one if they are installed |
 | `multiplayer` | `host_only` (default) or `any`, see below |
 | `settings` | Settings for players, see [below](#settings-for-players) |
+| `language` | The game in another language, see [Translations of the game](#translations-of-the-game-language) |
 
 **Load order:** `requires` and `load_after` always come first, then `load_order.txt`, then the alphabet. So a mod can
 load later than its place in `load_order.txt` or in the launcher suggests.
@@ -224,6 +225,37 @@ same object as its base. Needs `"min_modkit": "0.6.0"`.
 - Tested in single player with a copy of the Network switch 8: menu, price, unlock level, picture, model, name, save and load.
   `category` and `refund` are not tested in game yet, and co-op is untested. Buildables ignore `multiplayer`, so everyone in the
   session should use the same mod version.
+
+### Translations of the game: language
+
+A mod can show the game's own texts in a language the game does not have. It needs no code:
+
+```json
+{
+  "id": "ThaiLanguage",
+  "name": "Thai language",
+  "version": "1.0.0",
+  "min_modkit": "0.9.0",
+  "multiplayer": "any",
+  "language": { "culture": "th", "file": "th.po", "font": "MyThaiFont.ttf" }
+}
+```
+
+| Field | Meaning |
+|---|---|
+| `culture` | Required. Language code: `th`, `nl`, `sv`, ... The game's own languages can't be replaced, but a variant can change single texts: with `de-AT` or `en-GB` all other texts stay German or English |
+| `file` | Required. The translation as a `.po` file, UTF-8, made with Poedit or a similar tool |
+| `font` | Optional `.ttf` or `.otf` for letters the game's font does not have, such as Thai. Without it they are not shown at all. Only ship a font whose license allows it |
+
+- **The .po file** is made from the game's English `Game.po`. Keep `msgctxt` and `msgid` as they are and fill in `msgstr`. Keep
+  placeholders such as `{0}` too. Texts that are missing, empty or marked as fuzzy stay English.
+- **After a game update**, texts whose English changed show in English again until the translation is updated.
+- **The language is on while the mod is on.** The game's settings are not changed. A player who picks another language in the game's
+  options gets that one until the next start. The new language does not show up in the options.
+- Only one mod can set the language: the first one in the load order. Changes need a restart of the game.
+- The ModKit writes the texts to `AITycoon/Content/Localization/Game/<culture>/Game.locres` in the game folder. The file does nothing
+  without the mod and can be deleted.
+- Ctrl+F9 shows the language and how many texts are translated.
 
 ### Code mods: main.lua
 

@@ -38,6 +38,7 @@ util.log("DCT ModKit %s starting, mods folder: %s", api.VERSION, mods_dir)
 ue.hold()
 util.try("code patches", patches.init, util.join(script_dir, "native"), mods_dir)
 util.try("loading mods", kit.load_all, mods_dir)
+util.try("languages", require("dctmk.languages").start, kit.mods, game_root)
 util.try("wiring game events", kit.wire_game)
 
 -- MCP bridge for AI assistants, only with DCTMods/mcp.txt saying "on".

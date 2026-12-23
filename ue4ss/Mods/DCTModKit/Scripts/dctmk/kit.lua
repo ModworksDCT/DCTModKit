@@ -367,6 +367,7 @@ function kit.status_text()
   for _, l in ipairs(parts.status_lines()) do lines[#lines + 1] = l end
   for _, l in ipairs(buildables.status_lines()) do lines[#lines + 1] = l end
   for _, l in ipairs(cables.status_lines()) do lines[#lines + 1] = l end
+  for _, l in ipairs(require("dctmk.languages").status_lines()) do lines[#lines + 1] = l end
   return table.concat(lines, "\n")
 end
 

@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- New: translations of the game. A mod with `"language"` in its `mod.json` shows the game's own texts in another language, from a
+  `.po` file and with its own font if needed. See "Translations of the game" in the README
+
 ## v0.8.9 – 2026-12-23
 
 - Fixed: the data of a save that was not recognised still lost list entries in 0.8.8: a new entry took the place of a
