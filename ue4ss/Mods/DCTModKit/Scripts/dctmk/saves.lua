@@ -135,37 +135,73 @@ function saves.write_all(why)
   return n
 end
 
--- Puts what is stored into the live table where the live one has nothing: what the mod set since the load wins.
-local function fill(live_t, stored)
-  for k, v in pairs(stored) do
-    if live_t[k] == nil then live_t[k] = v
-    elseif type(live_t[k]) == "table" and type(v) == "table" then fill(live_t[k], v) end
-  end
-end
-
--- The loaded save was not recognised, and now the game saved it under a slot that has data already: that data belongs
--- to this game. It goes into the mods' tables before anything is written, and the old file is kept as it was.
-local function keep_stored(slot)
-  for id, t in pairs(saves.data) do
-    local path = file_of(id, slot)
-    local src = util.read_file(path)
-    local stored = src and decode(src)
-    if stored and next(stored) ~= nil then
-      local copy = util.join(dir_of(id), slot .. ".before-" .. os.date("%Y%m%d-%H%M%S") .. ".json")
-      util.write_file(copy, src)
-      fill(t, stored)
-      util.warn("[%s] the loaded save was not recognised: the data stored for %s is kept and joined with the new (old file: %s)",
-        id, slot, copy)
-    end
-  end
-end
-
 local function set_slot(slot, name, why)
   if saves.slot == slot then saves.name = name or saves.name; return end
   util.log("save in play: %s -> %s (%s)", tostring(saves.slot), slot, why)
-  local unknown = saves.slot == nil
   saves.slot, saves.name = slot, name
-  if unknown and why == "game saved" then keep_stored(slot) end
+end
+
+-- Found late: a game without a slot was saved to a slot that has data already. A new game's slot is always new (it holds
+-- the time the company was founded), so this was that save, loaded but not recognised, e.g. because objects of a mod
+-- that is off were dropped while it loaded. Its data started empty and only holds what was added since: written as it
+-- is, it would wipe the save's data (Floor Tiles lost 10 of 16 cable choices like this, 20-12-2026). So the two are
+-- joined. By EvilGnome93 (pull request 1).
+local function same(a, b)
+  if type(a) ~= "table" or type(b) ~= "table" then return a == b end
+  for k, v in pairs(a) do if not same(v, b[k]) then return false end end
+  for k in pairs(b) do if a[k] == nil then return false end end
+  return true
+end
+
+-- A list to add to. One of numbers only is a single value, e.g. a place { x, y, z }: adding to it would break it.
+local function is_list(t)
+  local n, others = 0, false
+  for _, v in pairs(t) do n = n + 1; others = others or type(v) ~= "number" end
+  return n > 0 and n == #t, others
+end
+
+-- Puts the stored data into the live table, in place: a mod may keep the table or a part of it.
+-- Lists get the stored entries first and then the new ones, other tables go key by key, a single value of this game wins.
+local function join(live_t, stored)
+  local list, others = is_list(live_t)
+  local stored_list, stored_others = is_list(stored)
+  if list and stored_list then
+    if not others and not stored_others then return end
+    local new = {}
+    for i, v in ipairs(live_t) do
+      local known = false
+      for _, w in ipairs(stored) do if same(v, w) then known = true; break end end
+      if not known then new[#new + 1] = v end
+      live_t[i] = nil
+    end
+    for i, v in ipairs(stored) do live_t[i] = v end
+    for _, v in ipairs(new) do live_t[#live_t + 1] = v end
+    return
+  end
+  for k, v in pairs(stored) do
+    if live_t[k] == nil then live_t[k] = v
+    elseif type(live_t[k]) == "table" and type(v) == "table" then join(live_t[k], v) end
+  end
+end
+
+-- Joins the stored data of every mod with the table it uses now. The file as it was stays as <slot>.before-<time>.json.
+-- True when a mod had data stored for the slot.
+local function found_late(slot)
+  local any = false
+  for id, t in pairs(saves.data) do
+    local path = file_of(id, slot)
+    local src = util.read_file(path) or util.read_file(path .. ".bak")
+    local stored = src and read(id, slot)
+    if stored and next(stored) ~= nil then
+      local copy = util.join(dir_of(id), slot .. ".before-" .. os.date("%Y%m%d-%H%M%S") .. ".json")
+      util.write_file(copy, src)
+      join(t, stored)
+      util.warn("[%s] the loaded save was not recognised: the data stored for %s is kept and joined with the new (old file: %s)",
+        id, slot, copy)
+      any = true
+    end
+  end
+  return any
 end
 
 -- One save object: a save of the running game, or one to remember for game_ready.
@@ -178,7 +214,10 @@ function saves.note(slot, name, level, money, listing)
   if not listing and now and ue.has_authority() and saves.world == now.gs and level == now.level
     and close(money, now.money, 0.002, 1000) then
     -- A new game's first save, or the player saved under a new name: the data so far goes to that slot.
-    set_slot(slot, name, "game saved")
+    -- A save that was not recognised when it loaded: its data is joined first, see found_late.
+    local late = saves.slot == nil and found_late(slot)
+    set_slot(slot, name, late and "game saved, found late" or "game saved")
+    if late then events.emit("save_loaded", slot, name) end  -- mods take up the joined data, as after a load
     events.emit("game_saved", slot)
     saves.write_all("game saved")
   end

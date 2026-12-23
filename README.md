@@ -22,7 +22,7 @@ The game's encrypted content packages are **not** touched.
 
 1. Download **UE4SS v4.0.0 or newer** (the first version that supports UE 5.8):
    <https://github.com/UE4SS-RE/RE-UE4SS/releases> → `UE4SS_v4.0.0.zip`
-2. Download `DCTModKit-v0.8.8.zip` from the [Releases](../../releases) page and extract it.
+2. Download `DCTModKit-v0.8.9.zip` from the [Releases](../../releases) page and extract it.
 3. In PowerShell, inside the extracted folder:
    ```powershell
    powershell -ExecutionPolicy Bypass -File .\install.ps1 -GamePath "C:\Program Files (x86)\Steam\steamapps\common\DataCenter Tycoon" -UE4SSZip "$HOME\Downloads\UE4SS_v4.0.0.zip"
@@ -433,6 +433,11 @@ end)
 - Only the host writes. Guests get `nil` for the slot and an empty table (0.8.3).
 - The save in play is found by level and money. When two saves fit equally well, there is no slot for that game and
   the log says so. A menu that lists saves is never taken for "the game saved" (0.8.3).
+- A save that was not recognised when it loaded gets its slot at the first save. Its data so far started empty, so when
+  that slot has data already, the two are joined instead of written over (0.8.8). Lists get the new entries added, other
+  tables go key by key, and a single value of the game wins; a list of numbers only, like a place, counts as a single
+  value. The file as it was stays as `<slot>.before-<time>.json`. `save_loaded(slot, name)` then comes a second time, right
+  before `game_saved`: read your data from `DCT.save_data()` again there (0.8.9).
 
 **Marks** are for yes/no states such as "bought" or "unlocked", and they also work in co-op:
 

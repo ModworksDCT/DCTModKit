@@ -1,7 +1,12 @@
 # Changelog
 
-## Unreleased
+## v0.8.9 – 2026-12-23
 
+- Fixed: the data of a save that was not recognised still lost list entries in 0.8.8: a new entry took the place of a
+  stored one. Now new entries are added to the stored list, and `save_loaded` comes a second time so mods take up the
+  joined data. Found and fixed by EvilGnome93
+- Fixed: the game could crash on "Return to lobby" after a mod built coloured shapes with `DCT.block`, `DCT.shape` or
+  `DCT.text`: the ModKit no longer holds their materials. Found by TheFlipside
 - New license: all rights reserved instead of MIT, see `LICENSE`. Your mods stay yours: use the ModKit and its examples for
   them and publish them under any license. Versions up to 0.8.8 stay under the MIT License
 
