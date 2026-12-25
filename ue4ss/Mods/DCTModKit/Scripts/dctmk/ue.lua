@@ -303,6 +303,18 @@ end
 
 -- Hooks -------------------------------------------------------------------------
 
+-- Mods the game itself has switched on (its Mods page, since 1.0.3): { [id in small letters] = true }, and whether any is.
+-- They stay on in the main menu until the next game starts. Older game versions have none.
+function ue.game_mods()
+  local on, world, lib = {}, ue.world(), ue.find_object("/Script/AITycoon.Default__DCTModLibrary")
+  if world and lib then
+    pcall(function()
+      for _, id in ipairs(lib:GetActiveMods(world)) do on[tostring(ue.to_lua(id)):lower()] = true end
+    end)
+  end
+  return on, next(on) ~= nil
+end
+
 function ue.notify_on_new(class_name, fn)
   local _, path = ue.normalize_class(class_name)
   return call("NotifyOnNewObject", path, fn)

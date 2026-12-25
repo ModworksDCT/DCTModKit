@@ -5,6 +5,11 @@ A mod interface for **DataCenter Tycoon** (Unreal Engine 5.8). It runs as a laye
 The game's encrypted content packages are **not** touched.
 
 > Unofficial community project. Not affiliated with or endorsed by the developer of DataCenter Tycoon.
+>
+> **Two kits, one name:** since game version 1.0.3 the game supports mods itself, and the developer offers a kit for Unreal
+> Engine that is also called "DCT ModKit": [DataCenterTycoon-Modding](https://github.com/UndercoverLama/DataCenterTycoon-Modding).
+> This one is the community ModKit for Lua, code patches and DLLs on UE4SS. The Steam Workshop does not accept Lua or DLLs,
+> so mods that use them can't be published there.
 
 **What you can do with it**
 
@@ -22,7 +27,7 @@ The game's encrypted content packages are **not** touched.
 
 1. Download **UE4SS v4.0.0 or newer** (the first version that supports UE 5.8):
    <https://github.com/UE4SS-RE/RE-UE4SS/releases> → `UE4SS_v4.0.0.zip`
-2. Download `DCTModKit-v0.9.0.zip` from the [Releases](../../releases) page and extract it.
+2. Download `DCTModKit-v0.9.1.zip` from the [Releases](../../releases) page and extract it.
 3. In PowerShell, inside the extracted folder:
    ```powershell
    powershell -ExecutionPolicy Bypass -File .\install.ps1 -GamePath "C:\Program Files (x86)\Steam\steamapps\common\DataCenter Tycoon" -UE4SSZip "$HOME\Downloads\UE4SS_v4.0.0.zip"
@@ -52,6 +57,7 @@ DataCenter Tycoon/
     MyMod/
       mod.json              # required
       main.lua              # optional: code
+      preview.png           # optional: picture of the mod in the game's Mods page
       config.json           # optional: settings for players
       tweaks/*.json         # optional: value changes without code
       parts/*.json          # optional: new hardware parts without code
@@ -82,7 +88,7 @@ Only `mod.json` itself is required. All fields are optional, but set at least `i
 |---|---|
 | `id` | Unique name: letters, digits, `_` and `-`. Default: the folder name |
 | `name`, `version`, `author`, `description` | Shown to players. `version` is also used for `requires` |
-| `descriptions` | The description in other languages, e.g. `{ "de": "Was der Mod macht" }`. Only the ModRack Launcher uses it; `description` is the fallback |
+| `descriptions` | The description in other languages, e.g. `{ "de": "Was der Mod macht" }`. `description` is the fallback |
 | `enabled` | `false` turns the mod off, whatever `load_order.txt` says. Default: `true` |
 | `main` | Lua file to run, relative to the mod folder. Default: `main.lua` |
 | `min_modkit` | Oldest ModKit version the mod works with |
@@ -91,6 +97,21 @@ Only `mod.json` itself is required. All fields are optional, but set at least `i
 | `multiplayer` | `host_only` (default) or `any`, see below |
 | `settings` | Settings for players, see [below](#settings-for-players) |
 | `language` | The game in another language, see [Translations of the game](#translations-of-the-game-language) |
+
+### Picture and formatted description
+
+The game's own Mods page lists the mods in `DCTMods` too, also those installed with the ModRack Launcher. It needs no code:
+
+- **Picture:** put a `preview.png` (or `preview.jpg`) next to `mod.json`. Best square, 512 x 512, under 1 MB: the page shows
+  it small. Without one, players see a puzzle piece. The file must be in the ZIP of your release.
+- **Description:** the page understands Steam's BBCode in `description` and `descriptions`: `[h1]`, `[h2]`, `[h3]`, `[b]`,
+  `[list]`, `[olist]`, `[*]` and `[hr][/hr]`. A line break in JSON is `\n`:
+
+```json
+"description": "[h2]What it does[/h2][list][*][b]Faster:[/b] you walk at 1.5x speed[*]Works in co-op as host[/list]"
+```
+
+Other places, like the launcher, may show the tags as text. So start with a plain sentence that says what the mod does.
 
 **Load order:** `requires` and `load_after` always come first, then `load_order.txt`, then the alphabet. So a mod can
 load later than its place in `load_order.txt` or in the launcher suggests.
@@ -126,6 +147,8 @@ into the `tweaks` list and change the number. **Ctrl+F8** writes all of them to 
   (needs `"min_modkit": "0.8.6"`)
 - Original values are remembered. Ctrl+F7 and every map load first restore them and then apply the tweaks again,
   so `mul`/`add` never stack up.
+- Players can switch a mod from `DCTMods` on in the game's Mods page too (game version 1.0.3 and later). The game then applies
+  `tweaks/*.json` itself, and since ModKit 0.9.1 every value still counts once
 - `//` comments and trailing commas are allowed.
 
 ### New hardware parts: parts/*.json

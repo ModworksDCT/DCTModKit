@@ -14,12 +14,15 @@
 -- Operations run in the order set, mul, add, clamp. The original value of each
 -- property is remembered the first time it is touched, so everything can be
 -- reverted (hot reload) and stacking mods compound predictably.
+-- Since 1.0.3 the game applies tweaks/*.json of mods in DCTMods too, for a save that has the mod switched on. It does so
+-- before "game_ready". So a value first seen while game mods are on may hold their change already: see `clean`.
 local util = require("dctmk.util")
 local ue = require("dctmk.ue")
 
 local tweaks = {
   entries = {},      -- { mod = id, target = str, kind, name, ops }
-  originals = {},    -- key "objname|path" -> { obj, path, value }
+  originals = {},    -- key "objname|path" -> { obj, path, value, written, clean = value is the game's own }
+  known = {},        -- key -> the game's own value, seen while no game mod was on
   order = {},        -- keys in the order they were first touched
   spawn_hooked = {}, -- class -> true
   stats = { applied = 0, failed = 0, pending = 0 },
@@ -62,12 +65,27 @@ function tweaks.add_entry(mod_id, entry)
   tweaks.entries[#tweaks.entries + 1] = { mod = mod_id, target = entry.target, kind = kind, name = name, ops = entry }
 end
 
-local function remember(obj, path)
+-- A value that can be kept and compared; nil for structs and the like.
+local function plain(obj, path)
+  local v = ue.to_lua(ue.get_path(obj, path))
+  if type(v) ~= "userdata" and type(v) ~= "table" then return v end
+end
+
+-- Returns the remembered original, or nil when the game has applied this file's tweak already.
+local function remember(entry, obj, path, game_mods, any_on)
   local key = ue.full_name(obj) .. "|" .. path
-  if tweaks.originals[key] == nil then
-    tweaks.originals[key] = { obj = obj, path = path, value = ue.get_path(obj, path) }
+  local o = tweaks.originals[key]
+  if not o then
+    local now = plain(obj, path)
+    if not any_on then tweaks.known[key] = now end
+    o = { obj = obj, path = path, value = ue.get_path(obj, path), clean = not any_on or (now ~= nil and tweaks.known[key] == now) }
+  end
+  if entry.file and not o.clean and game_mods[entry.mod:lower()] then return nil end
+  if not tweaks.originals[key] then
+    tweaks.originals[key] = o
     tweaks.order[#tweaks.order + 1] = key
   end
+  return o
 end
 
 local function sorted_paths(t)
@@ -78,7 +96,7 @@ local function sorted_paths(t)
 end
 
 -- Applies one entry's operations to one object. Returns number of failures.
-local function apply_ops(entry, obj)
+local function apply_ops(entry, obj, game_mods, any_on)
   local failed = 0
   for _, op in ipairs(OPS) do
     local values = entry.ops[op]
@@ -96,7 +114,8 @@ local function apply_ops(entry, obj)
       for _, p in ipairs(paths) do
         local path, val = p[1], values[p[2]]
         local ok, e = pcall(function()
-          remember(obj, path)
+          local original = remember(entry, obj, path, game_mods, any_on)
+          if not original then return end
           if op == "set" then
             ue.set_path(obj, path, val)
           else
@@ -109,6 +128,7 @@ local function apply_ops(entry, obj)
             if math.type(cur) == "integer" then new = math.floor(new + 0.5) end
             ue.set_path(obj, path, new)
           end
+          original.written = plain(obj, path)
         end)
         if not ok then
           failed = failed + 1
@@ -151,9 +171,10 @@ local function hook_spawns(class_name)
     -- Defaults are filled in after construction; wait a moment.
     ue.delay(100, function()
       if not ue.is_valid(obj) then return end
+      local game_mods, any_on = ue.game_mods()
       for _, entry in ipairs(tweaks.entries) do
         if entry.kind == "all" and ue.normalize_class(entry.name) == short then
-          apply_ops(entry, obj)
+          apply_ops(entry, obj, game_mods, any_on)
         end
       end
     end)
@@ -164,6 +185,7 @@ end
 -- pending and are retried on the next call (map load / game ready).
 function tweaks.apply_all()
   local stats = { applied = 0, failed = 0, pending = 0, skipped = 0 }
+  local game_mods, any_on = ue.game_mods()
   for _, entry in ipairs(tweaks.entries) do
     if tweaks.filter and not tweaks.filter(entry) then
       stats.skipped = stats.skipped + 1
@@ -175,7 +197,7 @@ function tweaks.apply_all()
         entry.done = false
       else
         local fails = 0
-        for _, obj in ipairs(objs) do fails = fails + apply_ops(entry, obj) end
+        for _, obj in ipairs(objs) do fails = fails + apply_ops(entry, obj, game_mods, any_on) end
         if fails > 0 then stats.failed = stats.failed + 1 else stats.applied = stats.applied + 1 end
         entry.done = true
       end
@@ -197,7 +219,10 @@ function tweaks.revert()
     local key = tweaks.order[i]
     local o = tweaks.originals[key]
     if o and ue.is_valid(o.obj) then
-      pcall(ue.set_path, o.obj, o.path, o.value)
+      pcall(function()
+        -- Not clean and no longer ours: the game has put its own value back.
+        if o.clean or plain(o.obj, o.path) == o.written then ue.set_path(o.obj, o.path, o.value) end
+      end)
     end
   end
   tweaks.originals = {}
@@ -228,7 +253,7 @@ function tweaks.load_file(mod_id, path, json)
   local n = 0
   for i, entry in ipairs(list) do
     local ok, e = pcall(tweaks.add_entry, mod_id, entry)
-    if ok then n = n + 1 else util.err("[%s] %s, tweak #%d: %s", mod_id, path, i, tostring(e)) end
+    if ok then n = n + 1; tweaks.entries[#tweaks.entries].file = true else util.err("[%s] %s, tweak #%d: %s", mod_id, path, i, tostring(e)) end
   end
   return n
 end

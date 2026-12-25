@@ -1,5 +1,13 @@
 # Changelog
 
+## v0.9.1 – 2026-12-25
+
+- For game version 1.0.3 with its own mod support
+- Fixed: with a mod from `DCTMods` switched on in the game's Mods page as well, the game and the ModKit both applied its
+  `tweaks/*.json`, so a price could rise twice. Now every value counts once, and nothing sticks after leaving the save
+- Docs: a mod can bring its own picture (`preview.png`) and a formatted description (BBCode) for the game's Mods page
+- Docs: the difference between this ModKit and the developer's kit for Unreal Engine
+
 ## v0.9.0 – 2026-12-23
 
 - New: translations of the game. A mod with `"language"` in its `mod.json` shows the game's own texts in another language, from a
