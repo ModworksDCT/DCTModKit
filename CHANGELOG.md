@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## v0.9.2 – 2026-12-30
 
 - Fixed: `"picture"` of a buildable did not load in game version 1.0.3, so its card showed the picture of the base. The
   game blocks the old way for mods; the ModKit now uses the game's own function. Found by Void Smasher
