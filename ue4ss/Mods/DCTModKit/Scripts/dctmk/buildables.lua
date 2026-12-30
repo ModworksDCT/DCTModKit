@@ -24,6 +24,7 @@ buildables.PROGRESSION = parts.PROGRESSION
 local DATA = "/Game/DCT/Data/DA_Build_"
 local THUMBS = "/Game/DCT/UI/Thumbnails/T_Build_"
 local KRL = "/Script/Engine.Default__KismetRenderingLibrary"
+local MOD_LIBRARY = "/Script/AITycoon.Default__DCTModLibrary"
 
 -- RF_Public | RF_Standalone | RF_MarkAsRootSet: findable by path, never garbage collected.
 local FLAGS = 0x1 | 0x2 | 0x80
@@ -118,7 +119,7 @@ local function parse(mod, b, mod_dir)
     if f:find("..", 1, true) or f:match("^/") or f:match("^%a:") or not f:lower():match("%.png$") and not f:lower():match("%.jpe?g$") then
       error("'picture' must be a .png or .jpg file inside the mod folder", 0)
     end
-    e.picture = util.join(mod_dir, f)
+    e.picture, e.picture_file = util.join(mod_dir, f), f
     if not util.read_file(e.picture) then error("'picture' file not found: " .. f, 0) end
   end
   if b.model ~= nil then
@@ -425,12 +426,20 @@ end
 -- While the build menu is open, cards of new buildables get the picture of their base, or the
 -- mod's own picture.
 
+-- The game (1.0.3) blocks the engine's import for mods and has its own function instead; older versions only have the import.
+local function load_picture(e)
+  local world = ue.world()
+  local ok, t = pcall(function() return ue.find_object(MOD_LIBRARY):LoadModImage(world, e.mod, e.picture_file) end)
+  if ok and ue.is_valid(t) then return t end
+  ok, t = pcall(function() return ue.find_object(KRL):ImportFileAsTexture2D(world, e.picture) end)
+  return ok and ue.is_valid(t) and t or nil
+end
+
 local function texture_for(e)
   if ue.is_valid(e.texture) then return e.texture end
   if e.picture then
-    local krl, world = ue.find_object(KRL), ue.world()
-    local ok, t = pcall(function() return krl:ImportFileAsTexture2D(world, e.picture) end)
-    if ok and ue.is_valid(t) then
+    local t = load_picture(e)
+    if t then
       parts.keep(t, e.def:GetOuter())
       e.texture = t
       return t

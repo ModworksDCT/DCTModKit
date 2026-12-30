@@ -39,8 +39,7 @@ local function check_color(c, what)
 end
 
 -- One material per colour, shared by the shapes built within a moment: hundreds of shapes stay cheap.
--- Lua must not hold the materials longer: the game crashed on "Return to lobby" while it did (issue 2, by TheFlipside).
--- The shapes keep them alive by themselves.
+-- Lua lets go of the materials soon: the shapes keep them alive by themselves.
 local dropping = false
 local function drop_soon()
   if dropping then return end

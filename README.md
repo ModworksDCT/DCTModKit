@@ -233,7 +233,7 @@ same object as its base. Needs `"min_modkit": "0.6.0"`.
 | `only_parts` | Optional, for racks: the parts its rack menu takes, by part id, e.g. `["drive_net*", "psu_*"]`. A `*` at the end means "starts with". Others are refused and not listed. Needs `"min_modkit": "0.8.3"` |
 | `class` | Optional: the class of the placed object when it is not the one of `base`, e.g. `"/Script/AITycoon.DCTWaterMain"` for a second water main built from `WaterRepeater`, or a blueprint `"/Game/DCT/.../BP_X.BP_X_C"`. Set when the buildable is made, before any save loads, so a save never builds the base's class instead. Needs `"min_modkit": "0.8.4"` |
 | `outside` | Optional: `true` lets it be built outside the game's build zones (`Placement.bIgnoreZones`), e.g. in a yard. Anywhere outside, so limit the place with `DCT.on_can_place`. For buildables of the game use a tweak: `"set": { "Placement.bIgnoreZones": true }`. Needs `"min_modkit": "0.8.4"` |
-| `picture` | Optional `.png` or `.jpg` in the mod folder for the card in the build menu, best square. Default: the picture of `base` |
+| `picture` | Optional `.png` or `.jpg` in the mod folder for the card in the build menu, best square, at most 2048 x 2048. Default: the picture of `base` |
 | `model` | Optional own 3D model, an `.obj` file in the mod folder. See [Own 3D models](docs/models.md) |
 | `max_cable_m` | Optional longest cable into this object in metres (1 to 1000). See [Longer cables](#longer-cables-experimental) |
 | `outputs` | Optional number of cable outputs (1 to 128) for a base with outputs, e.g. a switch. See [Extra cable outputs](#extra-cable-outputs) |
@@ -246,7 +246,7 @@ same object as its base. Needs `"min_modkit": "0.6.0"`.
   the game saves, they are lost for good, also their cables. Tell players to back up their saves before they remove the mod.
 - Buildables are created at game start, so changes to `buildables/*.json` need a restart. Ctrl+F9 shows the state of every buildable.
 - Tested in single player with a copy of the Network switch 8: menu, price, unlock level, picture, model, name, save and load.
-  `category` and `refund` are not tested in game yet, and co-op is untested. Buildables ignore `multiplayer`, so everyone in the
+  `category` works in game too (reported by Void Smasher). `refund` is not tested in game yet, and co-op is untested. Buildables ignore `multiplayer`, so everyone in the
   session should use the same mod version.
 
 ### Translations of the game: language
